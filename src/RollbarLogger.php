@@ -251,14 +251,18 @@ class RollbarLogger extends AbstractLogger
         $includeTrace = ($context['includeTrace'] ?? null) === true;
         unset($context['includeTrace']);
 
-        $this->verboseLogger()->info("Attempting to log: [$level] " . $message);
-
         $hasExistingException = $message instanceof Throwable
             || (($context['exception'] ?? null) instanceof Throwable);
+        $messageForVerboseLog = $message;
+        $formattedMessage = null;
         if ($includeTrace && !$hasExistingException) {
             // Wrap the message in a LogInfo exception so that we can capture a stack trace for it.
-            $payloadMessage = new LogInfo((string)$message);
+            $formattedMessage = (string)$message;
+            $messageForVerboseLog = $formattedMessage;
+            $payloadMessage = new LogInfo($formattedMessage);
         }
+
+        $this->verboseLogger()->info("Attempting to log: [$level] " . $messageForVerboseLog);
 
         $accessToken = $this->getAccessToken();
         $payload = null;
@@ -275,7 +279,7 @@ class RollbarLogger extends AbstractLogger
         $telemeter = Rollbar::getTelemeter();
         if (null !== $telemeter && $telemeter->shouldIncludeItemsInTelemetry()) {
             $uuid = (!$ignored)? $payload->getData()->getUuid(): null;
-            $telemeter->captureRollbarItem($level, $message, $context, $ignored, $uuid);
+            $telemeter->captureRollbarItem($level, $message, $context, $ignored, $uuid, $formattedMessage);
         }
 
         if ($ignored) {

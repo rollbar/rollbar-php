@@ -179,6 +179,80 @@ class RollbarLoggerTest extends BaseRollbarTest
         }
     }
 
+    public function testIncludeTraceStartsAtCallSiteForPsrLoggerConvenienceMethod(): void
+    {
+        $payloads = [];
+        $logger = new RollbarLogger([
+            'access_token' => $this->getTestAccessToken(),
+            'environment' => 'testing-php',
+            'include_exception_code_context' => true,
+            'sender' => $this->createPayloadCaptureSender($payloads),
+        ]);
+
+        $callSiteLine = __LINE__ + 1;
+        $logger->info('PSR-3 log message', ['includeTrace' => true]);
+
+        $frames = $payloads[0]['data']['body']['trace']['frames'];
+        $topFrame = $frames[array_key_last($frames)];
+        $this->assertSame(realpath(__FILE__), realpath($topFrame['filename']));
+        $this->assertSame($callSiteLine, $topFrame['lineno']);
+        $this->assertStringContainsString('$logger->info(', $topFrame['code']);
+    }
+
+    public function testIncludeTracePreservesCustomConvenienceMethodFrames(): void
+    {
+        $payloads = [];
+        $logger = new class([
+            'access_token' => $this->getTestAccessToken(),
+            'environment' => 'testing-php',
+            'include_exception_code_context' => true,
+            'sender' => $this->createPayloadCaptureSender($payloads),
+        ]) extends RollbarLogger {
+            public function info(string|\Stringable $message, array $context = []): void
+            {
+                parent::info($message, $context);
+            }
+        };
+
+        $logger->info('Wrapped PSR-3 log message', ['includeTrace' => true]);
+
+        $frames = $payloads[0]['data']['body']['trace']['frames'];
+        $frameCode = array_column($frames, 'code');
+        $this->assertContains('                parent::info($message, $context);', $frameCode);
+        $this->assertContains(
+            "        \$logger->info('Wrapped PSR-3 log message', ['includeTrace' => true]);",
+            $frameCode
+        );
+    }
+
+    public function testIncludeTraceFormatsStringableMessageOnceIncludingTelemetry(): void
+    {
+        $payloads = [];
+        $logger = new RollbarLogger([
+            'access_token' => $this->getTestAccessToken(),
+            'environment' => 'testing-php',
+            'sender' => $this->createPayloadCaptureSender($payloads),
+            'telemetry' => ['includeItemsInTelemetry' => true],
+        ]);
+        Rollbar::init($logger);
+
+        $message = new class implements \Stringable {
+            public int $stringifyCalls = 0;
+
+            public function __toString(): string
+            {
+                ++$this->stringifyCalls;
+                return 'Stringable log message';
+            }
+        };
+
+        Rollbar::log(Level::INFO, $message, ['includeTrace' => true]);
+
+        $this->assertSame(1, $message->stringifyCalls);
+        $events = Rollbar::getTelemeter()->copyEvents();
+        $this->assertSame('Stringable log message', $events[0]->body->message);
+    }
+
     public function testIncludeTracePreservesContextAndStartsAtCallSite(): void
     {
         $payloads = [];
