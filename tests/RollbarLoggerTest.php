@@ -208,7 +208,7 @@ class RollbarLoggerTest extends BaseRollbarTest
             'include_exception_code_context' => true,
             'sender' => $this->createPayloadCaptureSender($payloads),
         ]) extends RollbarLogger {
-            public function info(string|\Stringable $message, array $context = []): void
+            public function info($message, array $context = []): void
             {
                 parent::info($message, $context);
             }
