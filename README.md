@@ -43,6 +43,23 @@ require 'vendor/autoload.php'; // composer require rollbar/rollbar
 ]);
 ```
 
+## Logging with stack traces
+
+Log messages do not include a stack trace by default. To include one, pass
+`includeTrace => true` in the context:
+
+```php
+\Rollbar\Rollbar::log(
+    \Rollbar\Payload\Level::INFO,
+    'Message from app',
+    ['includeTrace' => true]
+);
+```
+
+The SDK trims its own frames and the standard PSR-3 convenience-method frame
+inherited by `RollbarLogger`. Frames from custom convenience-method overrides
+or other third-party wrappers are preserved rather than guessed away.
+
 For detailed usage instructions and configuration reference, refer to our
 [PHP SDK docs][sdkdoc].
 

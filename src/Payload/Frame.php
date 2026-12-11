@@ -103,18 +103,16 @@ class Frame implements SerializerInterface
     }
 
     #[\Override]
-    public function serialize()
+    public function serialize(): array
     {
-        $result = array(
-            "filename" => $this->filename,
-            "lineno" => $this->lineno,
-            "colno" => $this->colno,
-            "method" => $this->method,
-            "code" => $this->code,
-            "context" => $this->context,
-            "args" => $this->args
-        );
-        
-        return $this->utilities()->serializeForRollbarInternal($result);
+        return $this->utilities()->serializeForRollbarInternal([
+            'filename' => $this->filename ?: '[unknown]',
+            'lineno' => $this->lineno,
+            'colno' => $this->colno,
+            'method' => $this->method,
+            'code' => $this->code,
+            'context' => $this->context,
+            'args' => $this->args
+        ]);
     }
 }
