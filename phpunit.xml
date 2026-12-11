@@ -22,10 +22,6 @@
 
   <coverage/>
 
-  <php>
-    <env name="ROLLBAR_TEST_TOKEN" value="ad865e76e7fb496fab096ac07b1dbabb"/>
-  </php>
-
     <source restrictDeprecations="true" restrictNotices="true" restrictWarnings="true">
       <include>
         <directory>src</directory>
