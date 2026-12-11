@@ -82,4 +82,6 @@ jobs:
         run: composer update nikic/php-parser --prefer-dist --no-interaction
 
       - name: Execute tests PHP
+        env:
+          ROLLBAR_ACCESS_TOKEN: ${{ secrets.ROLLBAR_ACCESS_TOKEN }}
         run: composer test

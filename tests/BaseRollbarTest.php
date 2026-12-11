@@ -4,7 +4,12 @@ use PHPUnit\Framework\TestCase;
 
 abstract class BaseRollbarTest extends TestCase
 {
-    const DEFAULT_ACCESS_TOKEN = 'ad865e76e7fb496fab096ac07b1dbabb';
+    /**
+     * Used when ROLLBAR_ACCESS_TOKEN is not set. It is well formed but not a
+     * real token, so tests that only build payloads or configs still pass,
+     * while tests that send to the API fail with 403.
+     */
+    const DEFAULT_ACCESS_TOKEN = '00000000000000000000000000000000';
     
     public function tearDown(): void
     {
@@ -14,6 +19,8 @@ abstract class BaseRollbarTest extends TestCase
 
     public function getTestAccessToken()
     {
-        return $_ENV['ROLLBAR_TEST_TOKEN'] ?? static::DEFAULT_ACCESS_TOKEN;
+        // CI sets ROLLBAR_ACCESS_TOKEN from the repository's Actions secret.
+        $token = getenv('ROLLBAR_ACCESS_TOKEN');
+        return $token !== false && $token !== '' ? $token : static::DEFAULT_ACCESS_TOKEN;
     }
 }

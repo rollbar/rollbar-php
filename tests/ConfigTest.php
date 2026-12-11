@@ -783,7 +783,7 @@ class ConfigTest extends BaseRollbarTest
     public function testExceptionSampleRate($exception, $expected): void
     {
         $config = new Config(array(
-            "access_token" => "ad865e76e7fb496fab096ac07b1dbabb",
+            "access_token" => $this->getTestAccessToken(),
             "environment" => "testing-php",
             "exception_sample_rates" => array(
                 get_class($exception) => $expected

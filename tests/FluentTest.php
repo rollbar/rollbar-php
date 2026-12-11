@@ -19,7 +19,7 @@ class FluentTest extends BaseRollbarTest
         socket_getsockname($socket, $address, $port);
 
         Rollbar::init(array(
-            'access_token' => 'ad865e76e7fb496fab096ac07b1dbabb',
+            'access_token' => $this->getTestAccessToken(),
             'environment' => 'testing'
         ), false, false, false);
         $logger = Rollbar::scope(array(

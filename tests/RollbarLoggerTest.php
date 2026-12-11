@@ -420,7 +420,7 @@ class RollbarLoggerTest extends BaseRollbarTest
     public function testExceptionSampleRates(): void
     {
         $l = new RollbarLogger(array(
-            "access_token" => "ad865e76e7fb496fab096ac07b1dbabb",
+            "access_token" => $this->getTestAccessToken(),
             "environment" => "testing-php",
             "exception_sample_rates" => array(
                 SilentExceptionSampleRate::class => 0.0
