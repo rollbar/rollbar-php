@@ -2,6 +2,9 @@
 
 namespace Rollbar;
 
+use Psr\Log\AbstractLogger;
+use ReflectionException;
+use ReflectionMethod;
 use Rollbar\Payload\Context;
 use Rollbar\Payload\Message;
 use Rollbar\Payload\Body;
@@ -417,7 +420,7 @@ class DataBuilder implements DataBuilderInterface
             $content = $this->getExceptionTrace($context['exception'], $message);
         } elseif ($toLog instanceof ErrorWrapper) {
             $content = $this->getErrorTrace($toLog);
-        } elseif ($toLog instanceof $baseException) {
+        } elseif ($toLog instanceof LogInfo || $toLog instanceof $baseException) {
             $content = $this->getExceptionTrace($toLog);
         } else {
             $content = $this->getMessage($toLog);
@@ -488,7 +491,7 @@ class DataBuilder implements DataBuilderInterface
         }
 
         return new Trace($frames, new ExceptionInfo(
-            $classOverride ?: get_class($exception),
+            $classOverride ?: ($exception instanceof LogInfo ? 'LogInfo' : get_class($exception)),
             $exceptionMessage,
             $description,
         ));
@@ -497,8 +500,13 @@ class DataBuilder implements DataBuilderInterface
     public function makeFrames($exception, $includeContext)
     {
         $frames = array();
-        
+        $filterInternalFrames = $exception instanceof LogInfo;
+
         foreach ($this->getTrace($exception) as $frameInfo) {
+            if ($filterInternalFrames && $this->isInternalLogTraceFrame($frameInfo)) {
+                continue;
+            }
+
             // filename and lineno may be missing in pathological cases, like
             // register_shutdown_function(fn() => var_dump(debug_backtrace()));
             $filename = $frameInfo['file'] ?? null;
@@ -566,6 +574,80 @@ class DataBuilder implements DataBuilderInterface
             
             return $trace;
         }
+    }
+
+    /**
+     * Returns true if the given frame is an internal Rollbar frame, false otherwise.
+     *
+     * @param array $frame The frame to check.
+     *
+     * @return bool True if the frame is an internal Rollbar frame, false otherwise.
+     */
+    private function isInternalLogTraceFrame(array $frame): bool
+    {
+        $filename = $frame['file'] ?? null;
+        if (!is_string($filename)) {
+            return false;
+        }
+
+        return str_starts_with($filename, __DIR__ . DIRECTORY_SEPARATOR)
+            || $this->isPsrLoggerConvenienceFrame($frame);
+    }
+
+    /**
+     * Returns true if the given frame is a convenience method e.g. `error()` from the PSR logger.
+     *
+     * @param array $frame The frame to check.
+     *
+     * @return bool True if the frame is a convenience method from the PSR logger, false otherwise.
+     */
+    private function isPsrLoggerConvenienceFrame(array $frame): bool
+    {
+        if (($frame['function'] ?? null) !== 'log' || !is_int($frame['line'] ?? null)) {
+            return false;
+        }
+
+        // Cache the ranges of the PSR logger convenience methods so we don't have to reflect on them every time.
+        static $convenienceMethodRanges = null;
+        if ($convenienceMethodRanges === null) {
+            $convenienceMethodRanges = [];
+            foreach (['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug'] as $method) {
+                // We should not need to add a try/catch here. If the method does not exist, we will get a
+                // ReflectionException. However, to do that would require circumventing all kinds of logic in our SDK.
+                // If people do strange things, they should expect strange results.
+                $loggerMethod = new ReflectionMethod(AbstractLogger::class, $method);
+                $loggerFilename = $loggerMethod->getFileName();
+                if ($loggerFilename === false || ($loggerFilename = realpath($loggerFilename)) === false) {
+                    continue;
+                }
+                $convenienceMethodRanges[$loggerFilename][] = [
+                    $loggerMethod->getStartLine(),
+                    $loggerMethod->getEndLine(),
+                ];
+            }
+        }
+
+        // Cache the resolved filenames so we don't have to call realpath() on them every time.
+        static $resolvedFilenames = [];
+        $frameFilename = $frame['file'] ?? '';
+        if (!is_string($frameFilename)) {
+            return false;
+        }
+        if (!array_key_exists($frameFilename, $resolvedFilenames)) {
+            $resolvedFilenames[$frameFilename] = realpath($frameFilename);
+        }
+        $filename = $resolvedFilenames[$frameFilename];
+        if ($filename === false) {
+            return false;
+        }
+
+        foreach ($convenienceMethodRanges[$filename] ?? [] as [$startLine, $endLine]) {
+            if ($frame['line'] >= $startLine && $frame['line'] <= $endLine) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function getMessage($toLog)

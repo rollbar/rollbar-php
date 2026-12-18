@@ -318,6 +318,7 @@ class Telemeter
      * @param array                       $context The context.
      * @param bool                        $ignored Whether the item was ignored.
      * @param string|null                 $uuid    The Rollbar item UUID.
+     * @param string|null                 $formattedMessage The message string, if it was already formatted.
      *
      * @return TelemetryEvent|null
      *
@@ -329,6 +330,7 @@ class Telemeter
         array $context = [],
         bool $ignored = false,
         ?string $uuid = null,
+        ?string $formattedMessage = null,
     ): ?TelemetryEvent {
         if (!$this->includeItemsInTelemetry) {
             return null;
@@ -349,7 +351,7 @@ class Telemeter
             // primary body message, and the exception message will be saved to a custom "error_message" property on
             // the posted telemetry event body.
             $event->body->extra['error_message'] = $event->body->message;
-            $event->body->message = $this->getRollbarItemMessage($message);
+            $event->body->message = $formattedMessage ?? $this->getRollbarItemMessage($message);
             return $event;
         }
         // If the rollbar item is an exception, we should capture it as an error event.
@@ -360,7 +362,7 @@ class Telemeter
         return $this->capture(
             type: self::getTypeFromLevel($level),
             level: self::getLevelFromPsrLevel($level),
-            metadata: new TelemetryBody(message: $this->getRollbarItemMessage($message)),
+            metadata: new TelemetryBody(message: $formattedMessage ?? $this->getRollbarItemMessage($message)),
             uuid: $uuid,
         );
     }
