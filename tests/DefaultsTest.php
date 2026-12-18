@@ -1,6 +1,9 @@
 <?php namespace Rollbar;
 
 use Exception;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\TestWith;
 use Rollbar\Defaults;
 use Rollbar\Payload\Level;
 use Rollbar\Payload\Notifier;
@@ -233,10 +236,9 @@ class DefaultsTest extends BaseRollbarTest
      * `ROLLBAR_INCLUDED_ERRNO_BITMASK` define. Because we don't want to set
      * this and infect all other tests, we run this particular test in a
      * separate process.
-     *
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
      */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testIncludedErrnoDefineOverride(): void
     {
         // unlike other tests that use `$this->defaults`, we must make our
@@ -328,10 +330,8 @@ class DefaultsTest extends BaseRollbarTest
         ], $this->defaults->telemetry(['filter' => 'foo']));
     }
 
-    /**
-     * @testWith ["message_level", "warning"]
-     *           ["MESSAGE_LEVEL", "warning"]
-     */
+    #[TestWith(['message_level', 'warning'])]
+    #[TestWith(['MESSAGE_LEVEL', 'warning'])]
     public function testFromSnakeCaseGetsExpectedValueForValidOption($option, $value): void
     {
         $this->assertEquals(

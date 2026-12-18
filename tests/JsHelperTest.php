@@ -1,5 +1,7 @@
 <?php namespace Rollbar;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 class JsHelperTest extends BaseRollbarTest
 {
     protected static RollbarJsHelper $jsHelper;
@@ -25,10 +27,8 @@ class JsHelperTest extends BaseRollbarTest
             self::$jsHelper->snippetPath()
         );
     }
-    
-    /**
-     * @dataProvider shouldAddJsProvider
-     */
+
+    #[DataProvider('shouldAddJsProvider')]
     public function testShouldAddJs($setup, $expected): void
     {
         $mock = \Mockery::mock(\Rollbar\RollbarJsHelper::class);
@@ -85,9 +85,7 @@ class JsHelperTest extends BaseRollbarTest
         );
     }
     
-    /**
-     * @dataProvider isHtmlProvider
-     */
+    #[DataProvider('isHtmlProvider')]
     public function testIsHtml($headers, $expected): void
     {
         $this->assertEquals(
@@ -113,10 +111,8 @@ class JsHelperTest extends BaseRollbarTest
             ),
         );
     }
-    
-    /**
-     * @dataProvider hasAttachmentProvider
-     */
+
+    #[DataProvider('hasAttachmentProvider')]
     public function testHasAttachment($headers, $expected): void
     {
         $this->assertEquals(
@@ -148,10 +144,8 @@ class JsHelperTest extends BaseRollbarTest
         
         $this->assertEquals($expected, self::$jsHelper->jsSnippet());
     }
-    
-    /**
-     * @dataProvider shouldAppendNonceProvider
-     */
+
+    #[DataProvider('shouldAppendNonceProvider')]
     public function testShouldAppendNonce($headers, $expected): void
     {
         $this->assertEquals(
@@ -183,10 +177,8 @@ class JsHelperTest extends BaseRollbarTest
             ),
         );
     }
-    
-    /**
-     * @dataProvider scriptTagProvider
-     */
+
+    #[DataProvider('scriptTagProvider')]
     public function testScriptTag($content, $headers, $nonce, $expected): void
     {
         if ($expected === 'Exception') {
@@ -232,10 +224,8 @@ class JsHelperTest extends BaseRollbarTest
             ),
         );
     }
-    
-    /**
-     * @dataProvider configJsTagProvider
-     */
+
+    #[DataProvider('configJsTagProvider')]
     public function testConfigJsTag($config, $expectedJson): void
     {
         $expected = "var _rollbarConfig = $expectedJson;";
@@ -258,9 +248,7 @@ class JsHelperTest extends BaseRollbarTest
         );
     }
 
-    /**
-     * @dataProvider addJsProvider
-     */
+    #[DataProvider('addJsProvider')]
     public static function testBuildJs($config, $headers, $nonce, $expected): void
     {
         $result = RollbarJsHelper::buildJs(
@@ -273,9 +261,7 @@ class JsHelperTest extends BaseRollbarTest
         self::assertEquals($expected, $result);
     }
     
-    /**
-     * @dataProvider addJsProvider
-     */
+    #[DataProvider('addJsProvider')]
     public function testAddJs($config, $headers, $nonce, $expected): void
     {
         $helper = new RollbarJsHelper($config);

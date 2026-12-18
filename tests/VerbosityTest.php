@@ -2,6 +2,7 @@
 
 namespace Rollbar;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Psr\Log\LogLevel;
 use Rollbar\Payload\Level;
 use Rollbar\Payload\Payload;
@@ -398,6 +399,7 @@ class VerbosityTest extends BaseRollbarTest
      *
      * @return void
      */
+    #[AllowMockObjectsWithoutExpectations]
     public function testRollbarConfigCheckIgnored(): void
     {
         Rollbar::init([
@@ -466,6 +468,7 @@ class VerbosityTest extends BaseRollbarTest
      *
      * @return void
      */
+    #[AllowMockObjectsWithoutExpectations]
     public function testRollbarConfigCheckIgnoredFilter(): void
     {
         $filterMock = $this->getMockBuilder(FilterInterface::class)->getMock();
@@ -543,6 +546,7 @@ class VerbosityTest extends BaseRollbarTest
      *
      * @return void
      */
+    #[AllowMockObjectsWithoutExpectations]
     public function testRollbarConfigHandleResponse(): void
     {
         $responseHandlerMock = $this->getMockBuilder(ResponseHandlerInterface::class)->getMock();
@@ -577,6 +581,7 @@ class VerbosityTest extends BaseRollbarTest
             \Rollbar\Payload\Level::INFO,
             \str_repeat("x", \Rollbar\Truncation\Truncation::MAX_PAYLOAD_SIZE),
         );
+        Rollbar::destroy();
 
         $this->assertVerboseLogContains('Applying truncation strategy', LogLevel::DEBUG);
     }

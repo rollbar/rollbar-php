@@ -342,8 +342,9 @@ class Config
 
     private function setAccessToken(array $config): void
     {
-        if (isset($_ENV['ROLLBAR_ACCESS_TOKEN']) && !isset($config['access_token'])) {
-            $config['access_token'] = $_ENV['ROLLBAR_ACCESS_TOKEN'];
+        $environmentAccessToken = $this->getEnvironmentAccessToken();
+        if ($environmentAccessToken !== null && !isset($config['access_token'])) {
+            $config['access_token'] = $environmentAccessToken;
         }
 
         $this->utilities()->validateString(
@@ -353,6 +354,16 @@ class Config
             allowNull: !$this->sender->requireAccessToken(),
         );
         $this->accessToken = $config['access_token'] ?? '';
+    }
+
+    /**
+     * The access token is a deployment-time setting, not request input.
+     *
+     * @psalm-taint-escape input
+     */
+    private function getEnvironmentAccessToken(): ?string
+    {
+        return $_ENV['ROLLBAR_ACCESS_TOKEN'] ?? null;
     }
 
     private function setEnabled(array $config): void

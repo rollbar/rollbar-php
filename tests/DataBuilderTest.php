@@ -3,6 +3,8 @@
 namespace Rollbar;
 
 use Exception;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Rollbar\Payload\Level;
 use Rollbar\TestHelpers\MockPhpStream;
 
@@ -25,10 +27,9 @@ class DataBuilderTest extends BaseRollbarTest
      * We support passing level by well-known string ("error", "notice",
      * "info"), etc. But if a bogus string is passed, we want that to come
      * out as a null level.
-     *
-     * @testWith [ "bogus", null ]
-     *           [ "error", "error" ]
      */
+    #[TestWith(['bogus', null])]
+    #[TestWith(['error', 'error'])]
     public function testMakeDataLevel($given, $resolved): void
     {
         $output = $this->dataBuilder->makeData($given, "testing", array());
@@ -40,10 +41,8 @@ class DataBuilderTest extends BaseRollbarTest
         $output = $this->dataBuilder->makeData(Level::ERROR, "testing", array());
         $this->assertEquals('tests', $output->getEnvironment());
     }
-    
-    /**
-     * @dataProvider getUrlProvider
-     */
+
+    #[DataProvider('getUrlProvider')]
     public function testGetUrl($protoData, $hostData, $portData): void
     {
         // Set up proto
@@ -109,9 +108,7 @@ class DataBuilderTest extends BaseRollbarTest
         return $testData;
     }
     
-    /**
-     * @dataProvider parseForwardedStringProvider
-     */
+    #[DataProvider('parseForwardedStringProvider')]
     public function testParseForwardedString($forwaded, $expected): void
     {
         $output = $this->dataBuilder->parseForwardedString($forwaded);
@@ -166,10 +163,8 @@ class DataBuilderTest extends BaseRollbarTest
             )
         );
     }
-    
-    /**
-     * @dataProvider getUrlProtoProvider
-     */
+
+    #[DataProvider('getUrlProtoProvider')]
     public function testGetUrlProto($data, $expected): void
     {
         $pre_SERVER = $_SERVER;
@@ -222,9 +217,7 @@ class DataBuilderTest extends BaseRollbarTest
         );
     }
     
-    /**
-     * @dataProvider getUrlHostProvider
-     */
+    #[DataProvider('getUrlHostProvider')]
     public function testGetUrlHost($data, $expected): void
     {
         $pre_SERVER = $_SERVER;
@@ -294,9 +287,7 @@ class DataBuilderTest extends BaseRollbarTest
         $this->assertEquals($expected, $output);
     }
     
-    /**
-     * @dataProvider getUrlPortProvider
-     */
+    #[DataProvider('getUrlPortProvider')]
     public function testGetUrlPort($data, $expected): void
     {
         $pre_SERVER = $_SERVER;
@@ -455,11 +446,9 @@ class DataBuilderTest extends BaseRollbarTest
             "Frames arguments available in trace when they should not be."
         );
     }
-        
-    /**
-     * @testWith [0]
-     *           [1]
-     */
+
+    #[TestWith([0])]
+    #[TestWith([1])]
     public function testStackFramesAreAvailableWhenLocalVarsDumpRequested($valueOfZendExceptionIgnoreArgs): void
     {
         ini_set('zend.exception_ignore_args', $valueOfZendExceptionIgnoreArgs);
@@ -488,11 +477,11 @@ class DataBuilderTest extends BaseRollbarTest
      *
      * @param string $message Argument expected in the last frame of the trace
      *
-     * @return \Exception
+     * @return Exception
      */
-    private function exceptionTraceArgsHelper(string $message): \Exception
+    private function exceptionTraceArgsHelper(string $message): Exception
     {
-        return new \Exception($message);
+        return new Exception($message);
     }
 
     public function testExceptionFramesWithoutContext(): void
@@ -504,7 +493,7 @@ class DataBuilderTest extends BaseRollbarTest
             'include_exception_code_context' => false,
             'utilities' => new Utilities
         ));
-        $output = $dataBuilder->getExceptionTrace(new \Exception())->getFrames();
+        $output = $dataBuilder->getExceptionTrace(new Exception())->getFrames();
         $this->assertNull($output[1]->getContext());
     }
 
@@ -515,7 +504,7 @@ class DataBuilderTest extends BaseRollbarTest
             'environment' => 'tests',
             'utilities' => new Utilities
         ));
-        $output = $dataBuilder->getExceptionTrace(new \Exception())->getFrames();
+        $output = $dataBuilder->getExceptionTrace(new Exception())->getFrames();
         $this->assertNull($output[1]->getContext());
     }
 
@@ -527,7 +516,7 @@ class DataBuilderTest extends BaseRollbarTest
             'include_exception_code_context' => true,
             'utilities' => new Utilities
         ));
-        $output = $dataBuilder->getExceptionTrace(new \Exception())->getFrames();
+        $output = $dataBuilder->getExceptionTrace(new Exception())->getFrames();
         $this->assertNotEmpty($output[count($output)-1]->getContext());
     }
 
@@ -796,14 +785,14 @@ class DataBuilderTest extends BaseRollbarTest
         ));
         $logger = \Rollbar\Rollbar::scope(array(
             'person_fn' => function () {
-                throw new \Exception("Exception from person_fn");
+                throw new Exception("Exception from person_fn");
             }
         ));
         
         try {
             $logger->log(Level::ERROR, "testing exceptions in person_fn", array());
             $this->assertTrue(true); // assert that exception was not thrown
-        } catch (\Exception $exception) {
+        } catch (Exception $exception) {
             $this->fail("Exception in person_fn was not caught.");
         }
     }
@@ -884,9 +873,7 @@ class DataBuilderTest extends BaseRollbarTest
         $this->assertInstanceOf(ErrorWrapper::class, $result);
     }
 
-    /**
-     * @dataProvider captureErrorStacktracesProvider
-     */
+    #[DataProvider('captureErrorStacktracesProvider')]
     public function testCaptureErrorStacktracesException(
         $captureErrorStacktraces,
         $expected
@@ -901,7 +888,7 @@ class DataBuilderTest extends BaseRollbarTest
         
         $result = $dataBuilder->makeData(
             Level::ERROR,
-            new \Exception(),
+            new Exception(),
             array()
         );
         $frames = $result->getBody()->getValue()->getFrames();
@@ -917,23 +904,21 @@ class DataBuilderTest extends BaseRollbarTest
             'include_exception_code_context' => true,
             'utilities' => new Utilities
         ));
-        $frames = $dataBuilder->makeFrames(new \Exception(), false); // A
+        $frames = $dataBuilder->makeFrames(new Exception(), false); // A
         $this->assertStringEndsWith(
             'tests/DataBuilderTest.php',
             $frames[count($frames)-1]->getFilename()
         );
         // The line number where the comment "// A" is found should be the expected value.
         $this->assertEquals(
-            920,
+            907,
             $frames[count($frames)-1]->getLineno(),
             "Possible false negative: did this file change? Check the line number for line with '// A' comment"
         );
         $this->assertEquals('Rollbar\DataBuilderTest::testFramesOrder', $frames[count($frames)-2]->getMethod());
     }
     
-    /**
-     * @dataProvider captureErrorStacktracesProvider
-     */
+    #[DataProvider('captureErrorStacktracesProvider')]
     public function testCaptureErrorStacktracesError(
         $captureErrorStacktraces,
         $expected
@@ -960,9 +945,7 @@ class DataBuilderTest extends BaseRollbarTest
         );
     }
     
-    /**
-     * @dataProvider getUserIpProvider
-     */
+    #[DataProvider('getUserIpProvider')]
     public function testGetUserIp($ipAddress, $expected, $captureIP): void
     {
         $_SERVER['REMOTE_ADDR'] = $ipAddress;

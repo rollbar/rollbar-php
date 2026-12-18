@@ -33,8 +33,9 @@ class CurlSender implements SenderInterface
         $this->endpoint = \Rollbar\Defaults::get()->endpoint() . 'item/';
         $this->timeout = \Rollbar\Defaults::get()->timeout();
         
-        if (isset($_ENV['ROLLBAR_ENDPOINT']) && !isset($opts['endpoint'])) {
-            $opts['endpoint'] = $_ENV['ROLLBAR_ENDPOINT'];
+        $environmentEndpoint = $this->getEnvironmentEndpoint();
+        if ($environmentEndpoint !== null && !isset($opts['endpoint'])) {
+            $opts['endpoint'] = $environmentEndpoint;
         }
         if (array_key_exists('endpoint', $opts)) {
             $this->utilities()->validateString($opts['endpoint'], 'opts["endpoint"]', null, false);
@@ -64,6 +65,16 @@ class CurlSender implements SenderInterface
     public function getEndpoint()
     {
         return $this->endpoint;
+    }
+
+    /**
+     * The endpoint is a deployment-time setting, not request input.
+     *
+     * @psalm-taint-escape input
+     */
+    private function getEnvironmentEndpoint(): ?string
+    {
+        return $_ENV['ROLLBAR_ENDPOINT'] ?? null;
     }
 
     #[\Override]

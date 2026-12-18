@@ -16,9 +16,50 @@ class ExceptionHandler extends AbstractHandler
         parent::register();
     }
 
+    /**
+     * Removes the exception handler and restores the previous one.
+     *
+     * @since 4.3.0
+     */
+    #[\Override]
+    public function unregister(): void
+    {
+        if (!$this->registered()) {
+            return;
+        }
+
+        $handler = $this->previousHandler ?? static function () {
+        };
+        // Set a temporary exception handler to capture the current one so we can check if it's our own handler.
+        $currentHandler = set_exception_handler($handler);
+
+        if ($this->isSelfHandler($currentHandler)) {
+            restore_exception_handler();
+            restore_exception_handler();
+            $this->previousHandler = null;
+        } else {
+            // If the current handler is not our own, just restore the previous one.
+            restore_exception_handler();
+        }
+
+        parent::unregister();
+    }
+
     #[\Override]
     public function handle(...$args)
     {
+        if (!$this->registered()) {
+            if ($this->previousHandler !== null) {
+                return ($this->previousHandler)(...$args);
+            }
+
+            if (isset($args[0]) && $args[0] instanceof \Throwable) {
+                throw $args[0];
+            }
+
+            return;
+        }
+
         parent::handle(...$args);
 
         if (count($args) < 1) {

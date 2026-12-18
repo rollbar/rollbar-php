@@ -572,8 +572,8 @@ class Rollbar
     }
 
     /**
-     * Destroys the currently stored $logger and $telemeter allowing for a fresh configuration. This is especially used
-     * in testing scenarios.
+     * Unregisters the currently configured handlers and destroys the stored $logger and $telemeter, allowing for a
+     * fresh configuration. This is especially used in testing scenarios.
      *
      * @return void
      *
@@ -581,6 +581,13 @@ class Rollbar
      */
     public static function destroy(): void
     {
+        self::$fatalHandler?->unregister();
+        self::$errorHandler?->unregister();
+        self::$exceptionHandler?->unregister();
+
+        self::$fatalHandler = null;
+        self::$errorHandler = null;
+        self::$exceptionHandler = null;
         self::$logger = null;
         self::$telemeter = null;
     }

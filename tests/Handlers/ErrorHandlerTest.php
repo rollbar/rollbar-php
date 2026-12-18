@@ -11,13 +11,13 @@ use Rollbar\Handlers\ErrorHandler;
  */
 class ErrorHandlerTest extends BaseRollbarTest
 {
-    public function __construct($name = null, $data = array(), $dataName = null)
+    public function setUp(): void
     {
         self::$simpleConfig['access_token'] = $this->getTestAccessToken();
         self::$simpleConfig['included_errno'] = E_ALL;
         self::$simpleConfig['environment'] = 'test';
         
-        parent::__construct($name, $data, $dataName);
+        parent::setUp();
     }
 
     private static array $simpleConfig = array();
@@ -29,13 +29,42 @@ class ErrorHandlerTest extends BaseRollbarTest
         set_error_handler(function () use ($testCase) {
             
             $testCase->assertTrue(true, "Previous error handler invoked.");
-            
-            set_error_handler(null);
         });
         
         Rollbar::init(self::$simpleConfig);
         
         @trigger_error(E_USER_ERROR);
+        // Unregister the error handler set by Rollbar.
+        Rollbar::destroy();
+        restore_error_handler();
+    }
+
+    public function testUnregisteredHandlerPassesErrorToPreviousHandler(): void
+    {
+        $previousHandlerCalled = false;
+        set_error_handler(static function () use (&$previousHandlerCalled) {
+            $previousHandlerCalled = true;
+        });
+
+        $handler = new ErrorHandler(new RollbarLogger(self::$simpleConfig));
+        $handler->register();
+        set_error_handler(static function () {
+        });
+
+        try {
+            $handler->unregister();
+            $handler->handle(E_USER_WARNING, 'test error', __FILE__, __LINE__);
+
+            $this->assertTrue($previousHandlerCalled);
+        } finally {
+            if ($handler->registered()) {
+                $handler->unregister();
+            }
+
+            restore_error_handler();
+            restore_error_handler();
+            restore_error_handler();
+        }
     }
     
     public function testRegister(): void
@@ -51,6 +80,7 @@ class ErrorHandlerTest extends BaseRollbarTest
         $handler->register();
         
         trigger_error(E_USER_ERROR);
+        $handler->unregister();
     }
     
     public function testHandle(): void
@@ -78,6 +108,7 @@ class ErrorHandlerTest extends BaseRollbarTest
         /**
          * Clean up the error handler set up for this test.
          */
-        set_error_handler($phpunitHandler);
+        $handler->unregister();
+        restore_error_handler();
     }
 }

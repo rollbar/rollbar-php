@@ -2,6 +2,8 @@
 
 use Exception;
 use Monolog\Handler\NoopHandler;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Rollbar\Payload\Level;
 use Rollbar\Payload\Payload;
 use Rollbar\Telemetry\EventLevel;
@@ -526,21 +528,16 @@ class RollbarLoggerTest extends BaseRollbarTest
             )
         );
     }
-    
-    /**
-     * @dataProvider scrubDataProvider
-     */
+
+    #[DataProvider('scrubDataProvider')]
     public function testScrubGET($testData): void
     {
         $_GET = $testData;
         $result = $this->scrubTestHelper();
         $this->scrubTestAssert('$_GET', $result['data']['request']['GET']);
     }
-    
-    
-    /**
-     * @dataProvider scrubDataProvider
-     */
+
+    #[DataProvider('scrubDataProvider')]
     public function testGetRequestScrubPOST($testData): void
     {
         $_POST = $testData;
@@ -548,9 +545,7 @@ class RollbarLoggerTest extends BaseRollbarTest
         $this->scrubTestAssert('$_POST', $result['data']['request']['POST']);
     }
 
-    /**
-     * @dataProvider scrubDataProvider
-     */
+    #[DataProvider('scrubDataProvider')]
     public function testGetRequestScrubSession($testData): void
     {
         $_SESSION = $testData;
@@ -574,9 +569,7 @@ class RollbarLoggerTest extends BaseRollbarTest
         );
     }
 
-    /**
-     * @dataProvider scrubDataProvider
-     */
+    #[DataProvider('scrubDataProvider')]
     public function testGetRequestScrubExtras($testData): void
     {
         $extras = array(
@@ -590,10 +583,8 @@ class RollbarLoggerTest extends BaseRollbarTest
             $result['data']['request']['extraField1']
         );
     }
-    
-    /**
-     * @dataProvider scrubDataProvider
-     */
+
+    #[DataProvider('scrubDataProvider')]
     public function testMakeDataScrubServerExtras($testData): void
     {
         $extras = array(
@@ -607,10 +598,8 @@ class RollbarLoggerTest extends BaseRollbarTest
             $result['data']['server']['extraField1']
         );
     }
-    
-    /**
-     * @dataProvider scrubDataProvider
-     */
+
+    #[DataProvider('scrubDataProvider')]
     public function testMakeDataScrubCustom($testData): void
     {
         $custom = $testData;
@@ -621,10 +610,8 @@ class RollbarLoggerTest extends BaseRollbarTest
             $result['data']['custom']
         );
     }
-    
-    /**
-     * @dataProvider scrubDataProvider
-     */
+
+    #[DataProvider('scrubDataProvider')]
     public function testMakeDataScrubPerson($testData): void
     {
         $testData['id'] = '123';
@@ -649,10 +636,8 @@ class RollbarLoggerTest extends BaseRollbarTest
             "Person recursive.sensitive DID get scrubbed even though it's safelisted."
         );
     }
-    
-    /**
-     * @dataProvider scrubDataProvider
-     */
+
+    #[DataProvider('scrubDataProvider')]
     public function testGetRequestScrubBodyContext($testData): void
     {
         $bodyContext = array(
@@ -681,9 +666,7 @@ class RollbarLoggerTest extends BaseRollbarTest
         return $data;
     }
     
-    /**
-     * @dataProvider scrubQueryStringDataProvider
-     */
+    #[DataProvider('scrubQueryStringDataProvider')]
     public function testGetUrlScrub($testData): void
     {
         $_SERVER['SERVER_NAME'] = 'localhost';
@@ -701,10 +684,8 @@ class RollbarLoggerTest extends BaseRollbarTest
             'x' // query string is scrubbed with "x" rather than "*"
         );
     }
-    
-    /**
-     * @dataProvider scrubQueryStringDataProvider
-     */
+
+    #[DataProvider('scrubQueryStringDataProvider')]
     public function testGetRequestScrubQueryString($testData): void
     {
         $_SERVER['QUERY_STRING'] = "?$testData";
@@ -722,16 +703,14 @@ class RollbarLoggerTest extends BaseRollbarTest
         );
     }
 
-    /**
-     * @testWith ["emergency"]
-     *           ["alert"]
-     *           ["critical"]
-     *           ["error"]
-     *           ["warning"]
-     *           ["notice"]
-     *           ["info"]
-     *           ["debug"]
-     */
+    #[TestWith(['emergency'])]
+    #[TestWith(['alert'])]
+    #[TestWith(['critical'])]
+    #[TestWith(['error'])]
+    #[TestWith(['warning'])]
+    #[TestWith(['notice'])]
+    #[TestWith(['info'])]
+    #[TestWith(['debug'])]
     public function testPsr3MethodCallsDoNotCrash($method): void
     {
         $l = new RollbarLogger(array(
@@ -744,9 +723,7 @@ class RollbarLoggerTest extends BaseRollbarTest
         $this->assertTrue(true);
     }
 
-    /**
-     * @dataProvider maxItemsProvider
-     */
+    #[DataProvider('maxItemsProvider')]
     public function testMaxItems($maxItemsConfig): void
     {
         $config = array('access_token' => $this->getTestAccessToken());

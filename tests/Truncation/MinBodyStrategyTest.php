@@ -2,16 +2,14 @@
 
 namespace Rollbar\Truncation;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Rollbar\Payload\EncodedPayload;
 use Rollbar\Config;
 use Rollbar\BaseRollbarTest;
 
 class MinBodyStrategyTest extends BaseRollbarTest
 {
-    
-    /**
-     * @dataProvider executeProvider
-     */
+    #[DataProvider('executeProvider')]
     public function testExecute($data, $expected): void
     {
         $config = new Config(array('access_token' => $this->getTestAccessToken()));

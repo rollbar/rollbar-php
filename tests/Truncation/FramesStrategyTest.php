@@ -2,15 +2,14 @@
 
 namespace Rollbar\Truncation;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Rollbar\Payload\EncodedPayload;
 use Rollbar\Config;
 use Rollbar\BaseRollbarTest;
 
 class FramesStrategyTest extends BaseRollbarTest
 {
-    /**
-     * @dataProvider executeProvider
-     */
+    #[DataProvider('executeProvider')]
     public function testExecute(array $data, array $expected): void
     {
         $config = new Config(array('access_token' => $this->getTestAccessToken()));

@@ -1,5 +1,9 @@
 <?php namespace Rollbar;
 
+use Exception;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Rollbar\TestHelpers\ArrayLogger;
 use Rollbar\TestHelpers\CustomSerializable;
 use Rollbar\TestHelpers\CycleCheck\ParentCycleCheck;
@@ -266,11 +270,9 @@ class UtilitiesTest extends BaseRollbarTest
         );
     }
 
-    /**
-     * @dataProvider uuid4RandomBytesProvider
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
-     */
+    #[DataProvider('uuid4RandomBytesProvider')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testUuid4UsesSecureRandomBytes(string $bytes, string $expectedUuid): void
     {
         $requestedLengths = [];
@@ -295,10 +297,8 @@ class UtilitiesTest extends BaseRollbarTest
         ];
     }
 
-    /**
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
-     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testUuid4DoesNotChangeMtRandStateWhenSecureRandomnessIsAvailable(): void
     {
         RandomBytesStub::$callback = static function (int $length): string {
@@ -315,11 +315,11 @@ class UtilitiesTest extends BaseRollbarTest
     }
 
     /**
-     * @param class-string<\Exception> $exceptionClass
-     * @dataProvider uuid4RandomnessExceptionProvider
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
+     * @param class-string<Exception> $exceptionClass
      */
+    #[DataProvider('uuid4RandomnessExceptionProvider')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testUuid4FallsBackWithoutReseedingWhenSecureRandomnessFails(string $exceptionClass): void
     {
         $requestedLengths = [];
@@ -350,7 +350,7 @@ class UtilitiesTest extends BaseRollbarTest
     public static function uuid4RandomnessExceptionProvider(): array
     {
         return [
-            'generic exception' => [\Exception::class],
+            'generic exception' => [Exception::class],
             'random exception' => [\Random\RandomException::class],
         ];
     }

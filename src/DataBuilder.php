@@ -749,7 +749,8 @@ class DataBuilder implements DataBuilderInterface
         $proto = '';
         
         if (!empty($_SERVER['HTTP_FORWARDED'])) {
-            extract($this->parseForwardedString($_SERVER['HTTP_FORWARDED']));
+            $forwarded = $this->parseForwardedString($_SERVER['HTTP_FORWARDED']);
+            $proto = $forwarded['proto'] ?? $proto;
         }
         
         if (empty($proto)) {
@@ -774,7 +775,8 @@ class DataBuilder implements DataBuilderInterface
         $host = '';
         
         if (!empty($_SERVER['HTTP_FORWARDED'])) {
-            extract($this->parseForwardedString($_SERVER['HTTP_FORWARDED']));
+            $forwarded = $this->parseForwardedString($_SERVER['HTTP_FORWARDED']);
+            $host = $forwarded['host'] ?? $host;
         }
         
         if (empty($host)) {

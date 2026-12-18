@@ -2,6 +2,7 @@
 
 namespace Rollbar\Truncation;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Rollbar\Config;
 use Rollbar\BaseRollbarTest;
 use Rollbar\Payload\EncodedPayload;
@@ -43,9 +44,7 @@ class TruncationTest extends BaseRollbarTest
         $this->assertStringContainsString('Custom truncation test string', $result);
     }
 
-    /**
-     * @dataProvider truncateProvider
-     */
+    #[DataProvider('truncateProvider')]
     public function testTruncateNoPerformance($data): void
     {
         $data = new EncodedPayload($data);
@@ -87,6 +86,6 @@ class TruncationTest extends BaseRollbarTest
             $framesTestData
         );
         
-        return $data;
+        return array_map(static fn (array $row): array => [$row[0]], $data);
     }
 }
