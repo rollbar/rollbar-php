@@ -245,7 +245,7 @@ final class Utilities
     
     private static function serializedAlready($obj, &$objectHashes)
     {
-        if (!isset($objectHashes[spl_object_hash($obj)])) {
+        if (!isset($objectHashes[spl_object_id($obj)])) {
             return false;
         }
         
@@ -254,13 +254,13 @@ final class Utilities
     
     private static function markSerialized($obj, &$objectHashes)
     {
-        $objectHashes[spl_object_hash($obj)] = true;
+        $objectHashes[spl_object_id($obj)] = true;
         self::$ObjectHashes = $objectHashes;
     }
     
     private static function circularReferenceLabel($obj)
     {
-        return '<CircularReference type:('.get_class($obj).') ref:('.spl_object_hash($obj).')>';
+        return '<CircularReference type:('.get_class($obj).') ref:('.spl_object_id($obj).')>';
     }
 
     /**
