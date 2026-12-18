@@ -48,7 +48,7 @@ class ErrorHandler extends AbstractHandler
     public function handle(...$args)
     {
         if (!$this->registered()) {
-            return false;
+            return $this->previousHandler ? ($this->previousHandler)(...$args) : false;
         }
 
         parent::handle(...$args);

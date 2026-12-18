@@ -49,6 +49,14 @@ class ExceptionHandler extends AbstractHandler
     public function handle(...$args)
     {
         if (!$this->registered()) {
+            if ($this->previousHandler !== null) {
+                return ($this->previousHandler)(...$args);
+            }
+
+            if (isset($args[0]) && $args[0] instanceof \Throwable) {
+                throw $args[0];
+            }
+
             return;
         }
 

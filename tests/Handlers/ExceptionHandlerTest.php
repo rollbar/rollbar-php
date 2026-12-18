@@ -105,6 +105,34 @@ class ExceptionHandlerTest extends BaseRollbarTest
         }
     }
 
+    public function testUnregisteredHandlerPassesExceptionToPreviousHandler(): void
+    {
+        $previousHandlerCalled = false;
+        set_exception_handler(static function () use (&$previousHandlerCalled) {
+            $previousHandlerCalled = true;
+        });
+
+        $handler = new ExceptionHandler(new RollbarLogger(self::$simpleConfig));
+        $handler->register();
+        set_exception_handler(static function () {
+        });
+
+        try {
+            $handler->unregister();
+            $handler->handle(new \Exception());
+
+            $this->assertTrue($previousHandlerCalled);
+        } finally {
+            if ($handler->registered()) {
+                $handler->unregister();
+            }
+
+            restore_exception_handler();
+            restore_exception_handler();
+            restore_exception_handler();
+        }
+    }
+
     /**
      * This test is specifically for the deprecated dynamic properties in PHP 8.2. We were setting a property named
      * "isUncaught" on the exception object, which is now deprecated. This test ensures that we are no longer setting

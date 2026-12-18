@@ -86,6 +86,6 @@ class TruncationTest extends BaseRollbarTest
             $framesTestData
         );
         
-        return array_column($data, 0);
+        return array_map(static fn (array $row): array => [$row[0]], $data);
     }
 }
