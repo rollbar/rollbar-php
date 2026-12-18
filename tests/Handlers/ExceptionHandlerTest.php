@@ -4,16 +4,17 @@ use Rollbar\Rollbar;
 use Rollbar\RollbarLogger;
 use Rollbar\BaseRollbarTest;
 use Rollbar\Handlers\ExceptionHandler;
+use Throwable;
 
 class ExceptionHandlerTest extends BaseRollbarTest
 {
-    public function __construct($name = null, $data = array(), $dataName = null)
+    public function setUp(): void
     {
         self::$simpleConfig['access_token'] = $this->getTestAccessToken();
         self::$simpleConfig['included_errno'] = E_ALL;
         self::$simpleConfig['environment'] = 'test';
         
-        parent::__construct($name, $data, $dataName);
+        parent::setUp();
     }
 
     private static array $simpleConfig = array();
@@ -35,8 +36,15 @@ class ExceptionHandlerTest extends BaseRollbarTest
         
         $handler = new ExceptionHandler(new RollbarLogger(self::$simpleConfig));
         $handler->register();
-        
-        $handler->handle(new \Exception());
+
+        try {
+            $handler->handle(new \Exception());
+        } catch (Throwable) {
+            // Ignore the exception for this test.
+        } finally {
+            $handler->unregister();
+            restore_exception_handler();
+        }
     }
     
     /**
@@ -62,30 +70,39 @@ class ExceptionHandlerTest extends BaseRollbarTest
         
         $handler = $setExceptionHandler[0];
         $method = $setExceptionHandler[1];
-        
-        $handler->$method();
+
+        try {
+            $handler->$method();
+        } catch (Throwable) {
+            // Ignore the exception for this test.
+        } finally {
+            restore_exception_handler();
+            $handler->unregister();
+        }
     }
     
     public function testHandle(): void
     {
-        set_exception_handler(function () {
-        });
-        
-        $logger = $this->getMockBuilder(RollbarLogger::class)
-                        ->setConstructorArgs(array(self::$simpleConfig))
-                        ->onlyMethods(array('report'))
-                        ->getMock();
-        
-        $logger->expects($this->once())
-                ->method('report');
-        
+        $logger = $this
+            ->getMockBuilder(RollbarLogger::class)
+            ->setConstructorArgs([self::$simpleConfig])
+            ->onlyMethods(['report'])
+            ->getMock();
+
+        $logger
+            ->expects($this->once())
+            ->method('report');
+
         $handler = new ExceptionHandler($logger);
         $handler->register();
-        
-        $handler->handle(new \Exception());
-        
-        set_exception_handler(function () {
-        });
+
+        try {
+            $handler->handle(new \Exception());
+        } catch (Throwable) {
+            // Ignore the exception for this test.
+        } finally {
+            $handler->unregister();
+        }
     }
 
     /**
@@ -112,9 +129,15 @@ class ExceptionHandlerTest extends BaseRollbarTest
         $handler = new ExceptionHandler(new RollbarLogger(self::$simpleConfig));
         $handler->register();
 
-        $handler->handle(new \Exception());
-        restore_error_handler();
-        error_reporting($prev);
+        try {
+            $handler->handle(new \Exception());
+        } catch (Throwable) {
+            // Ignore the exception for this test.
+        } finally {
+            $handler->unregister();
+            restore_error_handler();
+            error_reporting($prev);
+        }
 
         // self::assertSame used instead of self::assertSame so the contents of
         // $errors are printed in the test output.

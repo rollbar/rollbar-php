@@ -15,7 +15,7 @@ class MockPhpStream
      */
     protected static string|Data $data = '';
     
-    // @codingStandardsIgnoreStart
+    // phpcs:disable
     
     public function stream_open(): bool
     {
@@ -51,5 +51,5 @@ class MockPhpStream
         return self::$length;
     }
     
-    // @codingStandardsIgnoreEnd
+    // phpcs:enable
 }

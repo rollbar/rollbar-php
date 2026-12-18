@@ -1,5 +1,6 @@
 <?php namespace Rollbar;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Rollbar\Response;
 
 class ResponseTest extends BaseRollbarTest
@@ -32,10 +33,8 @@ class ResponseTest extends BaseRollbarTest
         $this->assertFalse($response->wasSuccessful());
     }
 
-    /**
-     * @testWith ["abc123", "https://rollbar.com/occurrence/uuid/?uuid=abc123"]
-     *           ["a bar", "https://rollbar.com/occurrence/uuid/?uuid=a+bar"]
-     */
+    #[TestWith(['abc123', 'https://rollbar.com/occurrence/uuid/?uuid=abc123'])]
+    #[TestWith(['a bar', 'https://rollbar.com/occurrence/uuid/?uuid=a+bar'])]
     public function testUrl(string $uuid, string $expectedOccurrenceUrl): void
     {
         $response = new Response(200, "fake", $uuid);

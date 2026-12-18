@@ -3,6 +3,9 @@
 use Mockery as m;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Monolog\Handler\NoopHandler;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Rollbar\FakeDataBuilder;
 use Rollbar\Payload\Body;
 use Rollbar\Payload\Data;
@@ -114,6 +117,7 @@ class ConfigTest extends BaseRollbarTest
         $this->assertTrue($config->loggingPayload());
     }
 
+    #[AllowMockObjectsWithoutExpectations]
     public function testLoggingPayload(): void
     {
         $logPayloadLoggerMock = $this->getMockBuilder(LoggerInterface::class)->getMock();
@@ -374,18 +378,19 @@ class ConfigTest extends BaseRollbarTest
      * Test the shouldSuppress method, which is driven by the configuration
      * given and the value of the PHP engine's error_reporting() setting.
      *
-     *            - error reporting value
-     *            |  - configuration key
-     *            |  |                   - configuration value
-     *            |  |                   |      - shouldSuppress() result
-     *            v  v                   v      v
-     * @testWith [0, "reportSuppressed", false, true]
-     *           [0, "reportSuppressed", true,  false]
-     *           [1, "reportSuppressed", false, false]
-     *           [0, "report_suppressed", false, true]
-     *           [0, "report_suppressed", true,  false]
-     *           [1, "report_suppressed", false, false]
+     *             - error reporting value
+     *             |  - configuration key
+     *             |  |                   - configuration value
+     *             |  |                   |      - shouldSuppress() result
+     *             v  v                   v      v
+     * #[TestWith([0, "reportSuppressed", false, true])]
      */
+    #[TestWith([0, "reportSuppressed", false, true])]
+    #[TestWith([0, "reportSuppressed", true,  false])]
+    #[TestWith([1, "reportSuppressed", false, false])]
+    #[TestWith([0, "report_suppressed", false, true])]
+    #[TestWith([0, "report_suppressed", true,  false])]
+    #[TestWith([1, "report_suppressed", false, false])]
     public function testReportSuppressed($errorReporting, $configKey, $configValue, $shouldSuppressExpect): void
     {
         $oldErrorReporting = error_reporting($errorReporting);
@@ -723,9 +728,7 @@ class ConfigTest extends BaseRollbarTest
         $this->assertEmpty($result->getBody()->getValue()->getFrames());
     }
 
-    /**
-     * @dataProvider useErrorReportingProvider
-     */
+    #[DataProvider('useErrorReportingProvider')]
     public function testUseErrorReporting($use_error_reporting, $error_reporting, $expected): void
     {
         $called = false;
@@ -777,9 +780,7 @@ class ConfigTest extends BaseRollbarTest
         );
     }
     
-    /**
-     * @dataProvider providerExceptionSampleRate
-     */
+    #[DataProvider('providerExceptionSampleRate')]
     public function testExceptionSampleRate($exception, $expected): void
     {
         $config = new Config(array(

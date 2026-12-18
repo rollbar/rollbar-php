@@ -2,6 +2,7 @@
 
 namespace Rollbar\Truncation;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Rollbar\BaseRollbarTest;
 use Rollbar\Config;
 use Rollbar\Payload\EncodedPayload;
@@ -18,9 +19,7 @@ class TelemetryStrategyTest extends BaseRollbarTest
         ]);
     }
 
-    /**
-     * @dataProvider executeProvider
-     */
+    #[DataProvider('executeProvider')]
     public function testExecute(array $data, array $expected): void
     {
         $config = new Config(['access_token' => $this->getTestAccessToken()]);

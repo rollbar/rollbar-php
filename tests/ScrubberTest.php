@@ -2,6 +2,7 @@
 
 namespace Rollbar;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Rollbar\Payload\Level;
 use Rollbar\TestHelpers\MockPhpStream;
 
@@ -22,10 +23,8 @@ class ScrubberTest extends BaseRollbarTest
             ),
         );
     }
-    
-    /**
-     * @dataProvider scrubSafelistProvider
-     */
+
+    #[DataProvider('scrubSafelistProvider')]
     public function testScrubSafelist($testData, $scrubFields, $safelist, $expected): void
     {
         $scrubber = new Scrubber(array(
@@ -83,10 +82,8 @@ class ScrubberTest extends BaseRollbarTest
             )
         );
     }
-    
-    /**
-     * @dataProvider scrubDataProvider
-     */
+
+    #[DataProvider('scrubDataProvider')]
     public function testScrub(array $testData, array $scrubFields, array $expected): void
     {
         $scrubber = new Scrubber(array(
@@ -316,9 +313,7 @@ class ScrubberTest extends BaseRollbarTest
         );
     }
 
-    /**
-     * @dataProvider scrubArrayDataProvider
-     */
+    #[DataProvider('scrubArrayDataProvider')]
     public function testScrubArray($testData, $scrubFields, $expected): void
     {
         $scrubber = new Scrubber(array(
@@ -419,9 +414,7 @@ class ScrubberTest extends BaseRollbarTest
         $this->assertEquals($bExpected, $result);
     }
 
-    /**
-     * @dataProvider isQueryStringableDataProvider
-     */
+    #[DataProvider('isQueryStringableDataProvider')]
     public function testIsQueryStringable(string $string, bool $expected): void
     {
         $this->assertSame($expected, Scrubber::isQueryStringable($string));

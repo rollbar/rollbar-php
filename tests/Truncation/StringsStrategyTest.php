@@ -2,6 +2,7 @@
 
 namespace Rollbar\Truncation;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Rollbar\Payload\EncodedPayload;
 use Rollbar\Config;
 use Rollbar\BaseRollbarTest;
@@ -20,10 +21,8 @@ class StringsStrategyTest extends BaseRollbarTest
         
         return $strategy->execute($data)->data();
     }
-    
-    /**
-     * @dataProvider executeTruncateNothingProvider
-     */
+
+    #[DataProvider('executeTruncateNothingProvider')]
     public function testExecuteTruncateNothing($data, $expected): void
     {
         $result = $this->execute($data);
@@ -46,10 +45,8 @@ class StringsStrategyTest extends BaseRollbarTest
         
         return $data;
     }
-    
-    /**
-     * @dataProvider executeArrayProvider
-     */
+
+    #[DataProvider('executeArrayProvider')]
     public function testExecuteArray($data, $expectedThreshold): void
     {
         $result = $this->execute($data);

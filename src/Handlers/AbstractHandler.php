@@ -38,4 +38,31 @@ abstract class AbstractHandler
     {
         $this->registered = true;
     }
+
+    /**
+     * Marks the handler as unregistered.
+     *
+     * This method should be overridden by subclasses to perform any necessary cleanup when the handler is unregistered.
+     *
+     * @since 4.3.0
+     */
+    public function unregister(): void
+    {
+        $this->registered = false;
+    }
+
+    /**
+     * Returns true if the given handler is this handler's own handle method.
+     *
+     * @param callable|array<object, string>|array<class-string, string>|null $handler
+     *
+     * @since 4.3.0
+     */
+    protected function isSelfHandler(array|callable|null $handler): bool
+    {
+        return is_array($handler) &&
+            isset($handler[0], $handler[1]) &&
+            $handler[0] === $this &&
+            $handler[1] === 'handle';
+    }
 }

@@ -13,20 +13,51 @@ use Rollbar\Payload\Level;
  */
 class FatalHandler extends AbstractHandler
 {
-    
-    private static $fatalErrors = array(E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR);
+    /**
+     * Keep active handlers alive while shutdown callbacks hold only weak references.
+     *
+     * @var array<int> $registeredHandlers Active fatal handlers.
+     */
+    private static array $registeredHandlers = [];
+
+    private const FATAL_ERRORS = [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR];
 
     #[\Override]
     public function register()
     {
-        \register_shutdown_function(array($this, 'handle'));
+        $handlerId = spl_object_id($this);
+        self::$registeredHandlers[$handlerId] = $this;
+        $handlerReference = \WeakReference::create($this);
+
+        \register_shutdown_function(static function () use ($handlerReference) {
+            $handler = $handlerReference->get();
+            if ($handler !== null) {
+                $handler->handle();
+            }
+        });
         
         parent::register();
+    }
+
+    /**
+     * Removes the fatal handler.
+     *
+     * @since 4.3.0
+     */
+    #[\Override]
+    public function unregister(): void
+    {
+        unset(self::$registeredHandlers[spl_object_id($this)]);
+        parent::unregister();
     }
 
     #[\Override]
     public function handle(...$args)
     {
+        if (!$this->registered()) {
+            return;
+        }
+
         parent::handle(...$args);
         
         $lastError = error_get_last();
@@ -55,7 +86,7 @@ class FatalHandler extends AbstractHandler
     {
         return
             null !== $lastError &&
-            in_array($lastError['type'], self::$fatalErrors, true) &&
+            in_array($lastError['type'], self::FATAL_ERRORS, true) &&
             // don't log uncaught exceptions as they were handled by exceptionHandler()
             !(isset($lastError['message']) &&
                 str_starts_with($lastError['message'], 'Uncaught'));

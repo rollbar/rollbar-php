@@ -1,5 +1,6 @@
 <?php namespace Rollbar;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Rollbar\Payload\Payload;
 use Rollbar\Payload\Level;
 use Rollbar\Payload\TelemetryEvent;
@@ -7,6 +8,7 @@ use Rollbar\Telemetry\EventLevel;
 use Rollbar\Telemetry\EventType;
 use Rollbar\Telemetry\Telemeter;
 use Rollbar\TestHelpers\ArrayLogger;
+use Rollbar\Handlers\FatalHandler;
 
 /**
  * Usage of static method Rollbar::logger() is intended here.
@@ -35,7 +37,76 @@ class RollbarTest extends BaseRollbarTest
         $this->assertInstanceOf(RollbarLogger::class, Rollbar::logger());
         $this->assertEquals(new Config(self::$simpleConfig), Rollbar::logger()->getConfig());
     }
-    
+
+    public function testDestroyRestoresPreviousErrorAndExceptionHandlers(): void
+    {
+        $previousErrorHandler = static function () {
+            return true;
+        };
+        $previousExceptionHandler = static function () {
+        };
+
+        set_error_handler($previousErrorHandler);
+        set_exception_handler($previousExceptionHandler);
+
+        Rollbar::init(self::$simpleConfig, true, true, false);
+        Rollbar::destroy();
+
+        $errorHandler = set_error_handler(static function () {
+        });
+        restore_error_handler();
+        $exceptionHandler = set_exception_handler(static function () {
+        });
+        restore_exception_handler();
+
+        $this->assertSame($previousErrorHandler, $errorHandler);
+        $this->assertSame($previousExceptionHandler, $exceptionHandler);
+
+        restore_error_handler();
+        restore_exception_handler();
+    }
+
+    public function testDestroyDoesNotReplaceHandlersRegisteredAfterRollbar(): void
+    {
+        Rollbar::init(self::$simpleConfig, true, true, false);
+
+        $laterErrorHandler = static function () {
+            return true;
+        };
+        $laterExceptionHandler = static function () {
+        };
+        set_error_handler($laterErrorHandler);
+        set_exception_handler($laterExceptionHandler);
+
+        Rollbar::destroy();
+
+        $errorHandler = set_error_handler(static function () {
+        });
+        restore_error_handler();
+        $exceptionHandler = set_exception_handler(static function () {
+        });
+        restore_exception_handler();
+
+        $this->assertSame($laterErrorHandler, $errorHandler);
+        $this->assertSame($laterExceptionHandler, $exceptionHandler);
+
+        restore_error_handler();
+        restore_exception_handler();
+        restore_error_handler();
+        restore_exception_handler();
+    }
+
+    public function testFatalHandlerCanBeUnregistered(): void
+    {
+        $handler = new FatalHandler(new RollbarLogger(self::$simpleConfig));
+        $handler->register();
+        $handler->unregister();
+
+        $this->assertFalse($handler->registered());
+        $handler->handle();
+    }
+
+    #[AllowMockObjectsWithoutExpectations]
     public function testInitWithLogger(): void
     {
         $logger = $this->getMockBuilder(RollbarLogger::class)->disableOriginalConstructor()->getMock();
@@ -44,7 +115,8 @@ class RollbarTest extends BaseRollbarTest
         
         $this->assertSame($logger, Rollbar::logger());
     }
-    
+
+    #[AllowMockObjectsWithoutExpectations]
     public function testInitConfigureLogger(): void
     {
         $logger = $this->getMockBuilder(RollbarLogger::class)->disableOriginalConstructor()->getMock();
@@ -53,7 +125,8 @@ class RollbarTest extends BaseRollbarTest
         Rollbar::init($logger);
         Rollbar::init(self::$simpleConfig);
     }
-    
+
+    #[AllowMockObjectsWithoutExpectations]
     public function testInitReplaceLogger(): void
     {
         Rollbar::init(self::$simpleConfig);

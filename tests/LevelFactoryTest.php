@@ -1,12 +1,12 @@
 <?php namespace Rollbar;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Rollbar\Payload\Level;
 
 class LevelFactoryTest extends BaseRollbarTest
 {
-    /**
-     * @dataProvider isValidLevelProvider
-     */
+    #[DataProvider('isValidLevelProvider')]
     public function testIsValidLevelProvider(string $level, bool $expected): void
     {
         self::assertSame(
@@ -17,7 +17,16 @@ class LevelFactoryTest extends BaseRollbarTest
 
     public static function isValidLevelProvider(): array
     {
-        $data = self::fromNameProvider();
+        $data = [
+            [Level::EMERGENCY],
+            [Level::ALERT],
+            [Level::CRITICAL],
+            [Level::ERROR],
+            [Level::WARNING],
+            [Level::NOTICE],
+            [Level::INFO],
+            [Level::DEBUG],
+        ];
         foreach ($data as &$testParams) {
             $testParams[] = true;
         }
@@ -30,9 +39,14 @@ class LevelFactoryTest extends BaseRollbarTest
         self::assertNull(LevelFactory::fromName('not a level'));
     }
 
-    /**
-     * @dataProvider fromNameProvider
-     */
+    #[TestWith([Level::EMERGENCY])]
+    #[TestWith([Level::ALERT])]
+    #[TestWith([Level::CRITICAL])]
+    #[TestWith([Level::ERROR])]
+    #[TestWith([Level::WARNING])]
+    #[TestWith([Level::NOTICE])]
+    #[TestWith([Level::INFO])]
+    #[TestWith([Level::DEBUG])]
     public function testFromName(string $level): void
     {
         self::assertInstanceOf(
@@ -41,23 +55,7 @@ class LevelFactoryTest extends BaseRollbarTest
         );
     }
 
-    public static function fromNameProvider(): array
-    {
-        return [
-            [Level::EMERGENCY],
-            [Level::ALERT],
-            [Level::CRITICAL],
-            [Level::ERROR],
-            [Level::WARNING],
-            [Level::NOTICE],
-            [Level::INFO],
-            [Level::DEBUG],
-        ];
-    }
-
-    /**
-     * @dataProvider fromNameOrInstanceProvider
-     */
+    #[DataProvider('fromNameOrInstanceProvider')]
     public function testFromNameOrInstance(Level|string $level): void
     {
         self::assertInstanceOf(

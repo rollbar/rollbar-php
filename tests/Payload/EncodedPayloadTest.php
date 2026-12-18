@@ -1,5 +1,8 @@
 <?php namespace Rollbar\Payload;
 
+use PHPUnit\Framework\Attributes\RequiresPhp;
+use Symfony\Contracts\Service\Attribute\Required;
+
 class EncodedPayloadTest extends \Rollbar\BaseRollbarTest
 {
     public function testEncode(): void
@@ -21,9 +24,6 @@ class EncodedPayloadTest extends \Rollbar\BaseRollbarTest
         $this->assertEquals($expected, $encoded);
     }
     
-    /**
-     * @requires PHP 5.5
-     */
     public function testEncodeMalformedData(): void
     {
         $encoded = new EncodedPayload(array(
